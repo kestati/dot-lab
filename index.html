@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Превращайте фотографии в копируемый Braille, ASCII и Dots арт.">
+<title>DOT LAB — символьный редактор</title>
+<link rel="stylesheet" href="editor.css">
+<link rel="icon" href="dot-lab.svg" type="image/svg+xml">
+</head>
+<body>
+<header><div class="shell top"><img class="brand" src="dot-lab.svg" alt="DOT LAB"></div></header>
+<main class="shell">
+<div class="workspace">
+<section class="panel" aria-label="Результат">
+<div class="tools" role="group" aria-label="Режим обработки"><div class="modes">
+<button class="mode" data-mode="braille" aria-pressed="true"><span aria-hidden="true">⠿</span>Braille</button>
+<button class="mode" data-mode="ascii" aria-pressed="false"><span aria-hidden="true">#</span>ASCII</button>
+<button class="mode" data-mode="dots" aria-pressed="false"><span aria-hidden="true">∴</span>Dots</button>
+<button class="mode" data-mode="emoji" aria-pressed="false">Emoji Art</button>
+</div><span id="size" class="meta"></span></div>
+<div class="stage" id="stage"><canvas id="preview" role="img" aria-label="Предпросмотр символьного арта"></canvas></div>
+<div class="player" id="player" hidden>
+<div class="video-controls"><button id="play" aria-label="Воспроизвести">▶</button><span id="time" class="meta"></span></div>
+<input id="seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Позиция видео">
+</div>
+<div class="export"><div class="actions"><button id="copy" class="primary">Копировать текст</button><button id="txt">TXT</button><button id="png">PNG</button></div><label class="toggle"><input id="transparent" type="checkbox">Прозрачный PNG</label><button id="video-export" hidden>Скачать видео</button></div>
+</section>
+<aside class="panel side" aria-label="Настройки">
+<h2>ФОТО И ВИДЕО</h2>
+<label class="source" id="drop"><input class="sr" type="file" id="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,image/jpeg,image/png,image/webp,video/mp4,video/webm"><img id="thumb" alt=""><span><strong id="filename">Луна</strong><small id="file-info">Перетащите фото или видео</small></span></label>
+<div class="source-actions"><button id="upload">Загрузить</button><button id="demo">Пример</button></div>
+<p class="limits">JPG, PNG, WebP · до 20 МБ<br>MP4, WebM · до 50 МБ<br>До 15 секунд · до 1080p</p>
+<div class="control-head"><h2>ОБРАБОТКА</h2><button id="reset">Сброс</button></div>
+<div class="setting"><label for="detail">Детализация <output id="detail-value"></output></label><input id="detail" type="range" min="20" max="180" value="96"></div>
+<div class="setting"><label for="brightness">Яркость <output id="brightness-value"></output></label><input id="brightness" type="range" min="-100" max="100" value="0"></div>
+<div class="setting"><label for="contrast">Контраст <output id="contrast-value"></output></label><input id="contrast" type="range" min="-100" max="100" value="18"></div>
+<div class="setting"><label for="density">Плотность <output id="density-value"></output></label><input id="density" type="range" min="0" max="100" value="52"></div>
+<div class="setting split"><label for="invert">Инверсия <input id="invert" type="checkbox"></label></div>
+<div class="setting" id="palette-row" hidden><label for="palette">Набор символов</label><select id="palette"></select><p id="palette-preview" hidden></p><div id="custom-row" hidden><label for="custom">Свой набор</label><textarea id="custom" maxlength="256" placeholder="· ˚ ⋆ ✧ ✩ ❀ ✦"></textarea><small>Разделяйте символы и сочетания пробелами. До 16 элементов.</small></div></div>
+</aside>
+</div>
+<p class="info" id="status" role="status">Файлы обрабатываются в браузере.</p>
+</main>
+<script src="editor.js" defer></script>
+</body>
+</html>
