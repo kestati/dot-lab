@@ -97,7 +97,6 @@ function setSource(asset, name, url = '') {
   const video = isVideo(asset);
   byId('player').hidden = !video;
   byId('video-export').hidden = !video;
-  byId('copy').textContent = video ? 'Копировать кадр' : 'Копировать текст';
   byId('file-info').textContent = video
     ? asset.duration.toFixed(1).replace('.', ',') + ' с · ' + asset.videoWidth + ' × ' + asset.videoHeight
     : 'Перетащите фото или видео';
@@ -404,41 +403,9 @@ function legacyCopy(text) {
     if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
   } finally {
     field.remove();
-    byId('copy').focus();
+    byId('copy-stories').focus();
   }
 }
-
-// Preserve blank cells when a text field trims or collapses ordinary spaces.
-function clipboardText(text) {
-  return text.replace(/ /g, '\u00a0');
-}
-
-function clipboardHtml(text) {
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return '<pre style="font-family:Menlo,Consolas,monospace;white-space:pre;line-height:1.2;font-size:12px;margin:0">' + escaped + '</pre>';
-}
-
-byId('copy').onclick = async () => {
-  const text = clipboardText(currentText());
-  try {
-    try {
-      if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], {type:'text/plain'}),
-          'text/html': new Blob([clipboardHtml(text)], {type:'text/html'})
-        })]);
-      } else {
-        await navigator.clipboard.writeText(text);
-      }
-    } catch {
-      try { await navigator.clipboard.writeText(text); }
-      catch { legacyCopy(text); }
-    }
-    announce('Текст скопирован. Если рисунок переносится на новые строки, уменьшите детализацию или выберите моноширинный шрифт.');
-  } catch {
-    announce('Браузер заблокировал копирование. Скачайте TXT, чтобы получить текст.', true);
-  }
-};
 
 // Crop the empty border and omit trailing blank cells so mobile text
 // editors have fewer invisible characters to wrap. A Unicode line separator
