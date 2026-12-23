@@ -15,7 +15,7 @@ const emojiSets = [
 ];
 palettes.emoji = emojiSets;
 const paletteIndex = {ascii: 0, dots: 0, emoji: 0};
-const videoFormats = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+const videoFormats = ['video/mp4;codecs=avc1', 'video/mp4;codecs=h264', 'video/mp4;codecs=avc1.420028'];
 const mediaType = videoFormats.find(type => globalThis.MediaRecorder?.isTypeSupported(type));
 let videoUrl = '';
 let exporting = false;
@@ -562,19 +562,21 @@ async function recordVideo(url) {
 byId('video-export').onclick = async () => {
   if (exporting || !isVideo(source)) return;
   if (!mediaType || !HTMLCanvasElement.prototype.captureStream) {
-    announce('Этот браузер не поддерживает экспорт видео. Можно скачать PNG или TXT текущего кадра.', true);
+    announce('Этот браузер не поддерживает запись MP4 (H.264). Откройте DOT LAB в актуальной версии Chrome, Edge или Safari.', true);
     return;
   }
   const workspace = document.querySelector('.workspace');
   source.pause();
   exporting = true;
   workspace.inert = true;
-  announce('Записываем ролик без звука. Оставьте вкладку открытой.');
+  announce('Записываем MP4 без звука. Оставьте вкладку открытой.');
   try {
     const blob = await recordVideo(videoUrl);
-    const extension = blob.type.startsWith('video/mp4') ? 'mp4' : 'webm';
-    download(blob, extension);
-    announce(extension.toUpperCase() + ' готов.');
+    if (!blob.type.startsWith('video/mp4')) {
+      throw new Error('Браузер не смог записать MP4.');
+    }
+    download(blob, 'mp4');
+    announce('MP4 готов.');
   } catch (error) {
     announce(error.message || 'Не удалось экспортировать ролик.', true);
   } finally {
