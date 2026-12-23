@@ -408,36 +408,74 @@ function legacyCopy(text) {
   }
 }
 
+// Preserve blank cells when a text field trims or collapses ordinary spaces.
+function clipboardText(text) {
+  return text.replace(/ /g, '\u00a0');
+}
+
+function clipboardHtml(text) {
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<pre style="font-family:Menlo,Consolas,monospace;white-space:pre;line-height:1.2;font-size:12px;margin:0">' + escaped + '</pre>';
+}
+
 byId('copy').onclick = async () => {
-  const text = currentText();
+  const text = clipboardText(currentText());
   try {
-    try { await navigator.clipboard.writeText(text); }
-    catch { legacyCopy(text); }
-    announce('Рисунок скопирован.');
+    try {
+      if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([text], {type:'text/plain'}),
+          'text/html': new Blob([clipboardHtml(text)], {type:'text/html'})
+        })]);
+      } else {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      try { await navigator.clipboard.writeText(text); }
+      catch { legacyCopy(text); }
+    }
+    announce('Текст скопирован. Если рисунок переносится на новые строки, уменьшите детализацию или выберите моноширинный шрифт.');
   } catch {
-    announce('Браузер заблокировал копирование. Скачайте TXT, чтобы получить текст.');
+    announce('Браузер заблокировал копирование. Скачайте TXT, чтобы получить текст.', true);
   }
 };
+
 byId('txt').onclick = () => {
   download(new Blob([currentText()], {type:'text/plain;charset=utf-8'}), 'txt');
   announce('TXT готов.');
 };
-byId('png').onclick = () => {
+
+function currentPng() {
   currentText();
   const canvas = document.createElement('canvas');
   paint(canvas, lines, byId('transparent').checked);
+  return new Promise((resolve, reject) => canvas.toBlob(blob => {
+    if (blob) resolve(blob);
+    else reject(new Error('Не удалось создать PNG.'));
+  }, 'image/png'));
+}
+
+byId('copy-image').onclick = async () => {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+    announce('Браузер не поддерживает копирование картинок. Скачайте PNG.', true);
+    return;
+  }
+  try {
+    await navigator.clipboard.write([new ClipboardItem({'image/png': currentPng()})]);
+    announce('Изображение скопировано. Вставьте его в приложение, которое поддерживает картинки.');
+  } catch {
+    announce('Не удалось скопировать изображение. Скачайте PNG.', true);
+  }
+};
+
+byId('png').onclick = async () => {
   const selectedMode = mode;
-  canvas.toBlob(blob => {
-    if (blob) {
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'dot-lab-'+selectedMode+'.png';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      announce('PNG готов.');
-    } else announce('Не удалось создать PNG. Уменьшите детализацию и повторите экспорт.');
-  });
+  try {
+    download(await currentPng(), 'png', selectedMode);
+    announce('PNG готов.');
+  } catch {
+    announce('Не удалось создать PNG. Уменьшите детализацию и повторите экспорт.', true);
+  }
 };
 function updatePalette() {
   const decorative = mode === 'emoji';
