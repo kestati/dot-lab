@@ -479,19 +479,6 @@ function currentPng() {
   }, 'image/png'));
 }
 
-byId('copy-image').onclick = async () => {
-  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-    announce('Браузер не поддерживает копирование картинок. Скачайте PNG.', true);
-    return;
-  }
-  try {
-    await navigator.clipboard.write([new ClipboardItem({'image/png': currentPng()})]);
-    announce('Изображение скопировано. Вставьте его в приложение, которое поддерживает картинки.');
-  } catch {
-    announce('Не удалось скопировать изображение. Скачайте PNG.', true);
-  }
-};
-
 byId('png').onclick = async () => {
   const selectedMode = mode;
   try {
