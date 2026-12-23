@@ -440,8 +440,29 @@ byId('copy').onclick = async () => {
   }
 };
 
-// Instagram accepts plain text and may resize or wrap wide rows. Keep this
-// preset small and use Braille blanks, which occupy the same Unicode grid.
+// Crop the empty border and omit trailing blank cells so mobile text
+// editors have fewer invisible characters to wrap. A Unicode line separator
+// keeps rows within a single paragraph.
+function storiesText(grid) {
+  const blank = '\u2800';
+  const occupied = grid.map(row => ({
+    first: row.findIndex(cell => cell !== blank),
+    last: row.findLastIndex(cell => cell !== blank)
+  }));
+  const visibleRows = occupied.map((row, index) => row.first >= 0 ? index : -1).filter(index => index >= 0);
+
+  if (!visibleRows.length) return blank;
+
+  const left = Math.min(...visibleRows.map(index => occupied[index].first));
+  const top = visibleRows[0];
+  const bottom = visibleRows[visibleRows.length - 1];
+
+  return grid.slice(top, bottom+1).map((row, index) => {
+    const right = occupied[top+index].last;
+    return right >= 0 ? row.slice(left, right+1).join('') : blank;
+  }).join('\u2028');
+}
+
 byId('copy-stories').onclick = async () => {
   if (isVideo(source)) {
     if (source.seeking || source.readyState < 2) {
@@ -453,12 +474,13 @@ byId('copy-stories').onclick = async () => {
 
   byId('detail').value = Math.min(Number(byId('detail').value), 24);
   selectMode('braille');
-  const text = currentText();
+  currentText();
+  const text = storiesText(lines);
 
   try {
     try { await navigator.clipboard.writeText(text); }
     catch { legacyCopy(text); }
-    announce('Текст для Stories скопирован. Вставьте в текстовое поле Instagram и уменьшите размер шрифта, если строки переносятся.');
+    announce('Текст для Stories скопирован. В Instagram выберите выравнивание по левому краю; если строки переносятся, уменьшите размер шрифта.');
   } catch {
     announce('Не удалось скопировать текст. Скачайте TXT.', true);
   }
