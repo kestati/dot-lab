@@ -440,6 +440,30 @@ byId('copy').onclick = async () => {
   }
 };
 
+// Instagram accepts plain text and may resize or wrap wide rows. Keep this
+// preset small and use Braille blanks, which occupy the same Unicode grid.
+byId('copy-stories').onclick = async () => {
+  if (isVideo(source)) {
+    if (source.seeking || source.readyState < 2) {
+      announce('Дождитесь загрузки текущего кадра.', true);
+      return;
+    }
+    source.pause();
+  }
+
+  byId('detail').value = Math.min(Number(byId('detail').value), 24);
+  selectMode('braille');
+  const text = currentText();
+
+  try {
+    try { await navigator.clipboard.writeText(text); }
+    catch { legacyCopy(text); }
+    announce('Текст для Stories скопирован. Вставьте в текстовое поле Instagram и уменьшите размер шрифта, если строки переносятся.');
+  } catch {
+    announce('Не удалось скопировать текст. Скачайте TXT.', true);
+  }
+};
+
 byId('txt').onclick = () => {
   download(new Blob([currentText()], {type:'text/plain;charset=utf-8'}), 'txt');
   announce('TXT готов.');
